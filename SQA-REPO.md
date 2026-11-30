@@ -1,4 +1,4 @@
-# Activities (excluding general setup):
+# Activities (all tasks completed):
 
 ## Fuzzing Integration (fuzz.py):
 
@@ -81,6 +81,22 @@ On every push or pull request:
 - Generated crash files are listed and uploaded as a downloadable artifact.
 
 The workflow was successfully executed both before and after the integration of forensic logging
+
+## Replication of Work:
+
+The execution of the fuzzing and forensic logging activities can be replicated entirely through GitHub without needing to install or execute the project locally.
+
+Access the GitHub repository.
+
+Make and commit a change to the repository to trigger the GitHub Actions workflow, or rerun an existing workflow.
+
+Navigate to the Actions tab of the repository.
+
+Select the Run Slikube Fuzzer workflow and open the corresponding execution.
+
+Expand the Run fuzz.py step to view the fuzzing results and forensic logging output.
+
+Download the fuzz-crash-logs artifact from the workflow summary to view the generated crash files and their associated inputs and exceptions.
 
 ## Lessons Learned:
 
