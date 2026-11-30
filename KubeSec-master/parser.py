@@ -14,6 +14,12 @@ import pathlib as pl
 import re
 import subprocess
 import os
+import logging
+
+# SQA forensic logging
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s - %(levelname)s - %(message)s")
 
 #update basepath
 base_path = r" "
@@ -25,9 +31,11 @@ def checkIfWeirdYAML(yaml_script):
     '''
     to filter invalid YAMLs such as ./github/workflows/ 
     '''
+    logger.info("checkIfWeirdYAML: Checking YAML path")
     val = False
     if ( any(x_ in yaml_script for x_ in constants.WEIRD_PATHS  ) ):
         val = True 
+    logger.info("checkIfWeirdYAML: result=%s", val)
     return val 
 
 
@@ -37,6 +45,7 @@ def keyMiner(dic_, value):
   i.e. the whole hierarchy
   Returns None if no value is found  
   '''
+  logger.info("keyMiner: Searching for value (input type=%s)", type(dic_).__name__)
   if dic_ == value:
     return [dic_]
   elif isinstance(dic_, dict):
@@ -57,6 +66,7 @@ def getKeyRecursively(  dict_, list2hold,  depth_ = 0  ) :
     '''
     gives you ALL keys in a regular/nested dictionary 
     '''
+    logger.info("getKeyRecursively: Collecting keys (depth=%s)", depth_)
     if  isinstance(dict_, dict) :
         # for key_, val_ in sorted(dict_.items(), key=lambda x: x[0]):    
         for key_, val_ in sorted(dict_.items(), key = lambda x: x[0] if ( isinstance(x[0], str) ) else str(x[0])  ):    
@@ -78,6 +88,7 @@ def getValuesRecursively(  dict_   ) :
     '''
     gives you ALL values in a regular/nested dictionary 
     '''
+    logger.info("getValuesRecursively: Collecting values (input type=%s)", type(dict_).__name__)
     if  isinstance(dict_, dict) :
         for val_ in dict_.values():
             yield from getValuesRecursively(val_) 
@@ -91,6 +102,7 @@ def getValuesRecursively(  dict_   ) :
 
 
 def checkIfValidK8SYaml(path2yaml):
+    logger.info("checkIfValidK8SYaml: Checking Kubernetes YAML: %r", path2yaml)
     val2ret   = False 
     dict_as_list = loadMultiYAML( path2yaml )
     yaml_dict    = getSingleDict4MultiDocs( dict_as_list )        
@@ -105,6 +117,7 @@ def checkIfValidK8SYaml(path2yaml):
     else: 
         if ( constants.API_V_KEYNAME in temp_ ) and (constants.KIND_KEY_NAME in temp_):
             val2ret = True 
+    logger.info("checkIfValidK8SYaml: result=%s", val2ret)
     return val2ret
 
 
@@ -114,6 +127,7 @@ def getValsFromKey(dict_, target, list_holder  ):
     If you give a key, then this function gets the corresponding values 
     Multiple values are returned if there are keys with the same name  
     '''    
+    logger.info("getValsFromKey: Searching for matching keys (input type=%s)", type(dict_).__name__)
     if ( isinstance( dict_, dict ) ):
         for key, value in dict_.items():
             # print( key, len(key) , target, len( target ), value  )
@@ -127,19 +141,24 @@ def getValsFromKey(dict_, target, list_holder  ):
                         getValsFromKey(ls, target, list_holder)
 
 def checkIfValidHelm(path_script):
+    logger.info("checkIfValidHelm: Checking Helm path: %r", path_script)
     val_ret = False 
     if ( (constants.HELM_KW in path_script) or (constants.CHART_KW in path_script) or (constants.SERVICE_KW in path_script) or (constants.INGRESS_KW in path_script)  or(constants.HELM_DEPLOY_KW in path_script) or (constants.CONFIG_KW in path_script) )  and (constants.VALUE_KW in path_script) :
         val_ret = True 
+    logger.info("checkIfValidHelm: result=%s", val_ret)
     return val_ret
 
 def readYAMLAsStr( path_script ):
+    logger.info("readYAMLAsStr: Reading YAML file: %r", path_script)
     yaml_as_str = constants.YAML_SKIPPING_TEXT
     with open( path_script , constants.FILE_READ_FLAG) as file_:
         yaml_as_str = file_.read()
+    logger.info("readYAMLAsStr: characters read=%s", len(yaml_as_str))
     return yaml_as_str
 
 # This function checks whether our parser throws an exception for reading the YAML file. 
 def checkParseError( path_script ):
+    logger.info("checkParseError: Checking YAML syntax: %r", path_script)
     flag = True
     with open(path_script, constants.FILE_READ_FLAG) as yml:
         yaml = ruamel.yaml.YAML()
@@ -147,17 +166,22 @@ def checkParseError( path_script ):
             for dictionary in yaml.load_all(yml):
                 pass
         except ruamel.yaml.parser.ParserError as parse_error:
+            logger.warning("checkParseError: YAML parsing error (%s)", type(parse_error).__name__)
             flag = False
             print(constants.YAML_SKIPPING_TEXT)           
         except ruamel.yaml.error.YAMLError as exc:
+            logger.warning("checkParseError: YAML parsing error (%s)", type(exc).__name__)
             flag = False
             print( constants.YAML_SKIPPING_TEXT  )    
         except UnicodeDecodeError as err_: 
+            logger.warning("checkParseError: YAML parsing error (%s)", type(err_).__name__)
             flag = False
             print( constants.YAML_SKIPPING_TEXT  )
+    logger.info("checkParseError: result=%s", flag)
     return flag
 
 def loadMultiYAML( script_ ):
+    logger.info("loadMultiYAML: Loading YAML documents: %r", script_)
     dicts2ret = []  
     with open(script_, constants.FILE_READ_FLAG  ) as yml_content :
         yaml = ruamel.yaml.YAML()
@@ -168,10 +192,13 @@ def loadMultiYAML( script_ ):
                 # print(d_)
                 dicts2ret.append( d_ )
         except ruamel.yaml.parser.ParserError as parse_error:
+            logger.warning("loadMultiYAML: YAML parsing error (%s)", type(parse_error).__name__)
             print(constants.YAML_SKIPPING_TEXT)           
         except ruamel.yaml.error.YAMLError as exc:
+            logger.warning("loadMultiYAML: YAML parsing error (%s)", type(exc).__name__)
             print( constants.YAML_SKIPPING_TEXT  )    
         except UnicodeDecodeError as err_: 
+            logger.warning("loadMultiYAML: YAML parsing error (%s)", type(err_).__name__)
             print( constants.YAML_SKIPPING_TEXT  )
         
         path = find_json_path_keys(dicts2ret)
@@ -196,6 +223,7 @@ def loadMultiYAML( script_ ):
             #     print(type(d))
                 
         #print(dicts2ret)
+    logger.info("loadMultiYAML: documents loaded=%s", len(dicts2ret))
     return dicts2ret
 
 
